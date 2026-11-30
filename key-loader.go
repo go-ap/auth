@@ -15,6 +15,7 @@ import (
 	"github.com/carlmjohnson/requests"
 	"github.com/dadrus/httpsig"
 	vocab "github.com/go-ap/activitypub"
+	"github.com/go-ap/client"
 	"github.com/go-ap/errors"
 	"github.com/go-ap/jsonld"
 )
@@ -38,7 +39,10 @@ type localRemoteLoader struct {
 	st    ReadStore
 }
 
-var errEmptyIRI = errors.Newf("empty IRI")
+var (
+	errEmptyIRI       = errors.Newf("empty IRI")
+	validContentTypes = []string{client.ContentTypeJson, client.ContentTypeJsonActivity, client.ContentTypeJsonLD}
+)
 
 func (k localRemoteLoader) loadRemoteKey(keyID vocab.IRI) (vocab.Actor, *vocab.PublicKey, error) {
 	if k.c == nil {
@@ -48,7 +52,7 @@ func (k localRemoteLoader) loadRemoteKey(keyID vocab.IRI) (vocab.Actor, *vocab.P
 		return AnonymousActor, nil, errEmptyIRI
 	}
 
-	req, err := requests.URL(string(keyID)).Method(http.MethodGet).Request(context.Background())
+	req, err := requests.URL(string(keyID)).Method(http.MethodGet).Header("Accept", validContentTypes...).Request(context.Background())
 	if err != nil {
 		return AnonymousActor, nil, errors.Annotatef(err, "unable to create request: %s", keyID)
 	}
